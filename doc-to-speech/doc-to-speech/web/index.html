@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đọc to – Văn bản &amp; PDF thành giọng nói</title>
+<meta name="claude:search" content="Ứng dụng chuyển văn bản hoặc file PDF thành giọng nói (text-to-speech, trình đọc to). Người dùng dán văn bản hoặc tải PDF lên, chọn giọng, tốc độ, cao độ rồi nghe đọc, có tạm dừng và thanh tiến độ. Giao diện gọn, sáng/tối. Tương tự các công cụ đọc văn bản thành tiếng của trình duyệt.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a64;--bd:#dedcd4;--ac:#2f6f5e;--act:#fff;--hl:#ffe9a8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171815;--card:#222420;--tx:#ecebe5;--mut:#a09f97;--bd:#383a34;--ac:#5fb59d;--act:#10201b;--hl:#5a4a14;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171815;--card:#222420;--tx:#ecebe5;--mut:#a09f97;--bd:#383a34;--ac:#5fb59d;--act:#10201b;--hl:#5a4a14;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.5rem;margin:0 0 4px}
+p.sub{margin:0 0 16px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+textarea{width:100%;min-height:200px;resize:vertical;border:1px solid var(--bd);border-radius:10px;padding:12px;background:var(--bg);color:var(--tx);font:inherit}
+#now{min-height:200px;max-height:300px;overflow:auto;border:1px solid var(--bd);border-radius:10px;padding:12px;background:var(--bg);white-space:pre-wrap;display:none}
+#now mark{background:var(--hl);color:inherit;border-radius:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+button,.file{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:9px 14px;border-radius:10px;cursor:pointer}
+button.p{background:var(--ac);color:var(--act);border-color:var(--ac);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+input[type=file]{display:none}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mut);flex:1;min-width:150px}
+select,input[type=range]{width:100%;font:inherit;color:var(--tx)}
+select{padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg)}
+input[type=range]{accent-color:var(--ac)}
+.bar{height:6px;background:var(--bd);border-radius:3px;overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
+.seg{display:flex;gap:8px;width:100%}.seg button{flex:1;padding:12px}.seg button.on{background:var(--ac);color:var(--act);border-color:var(--ac);font-weight:600}
+#st{font-size:.85rem;color:var(--mut);margin-top:8px;min-height:1.3em}
+</style>
+</head>
+<body>
+<main>
+<h1>🔊 Đọc to</h1>
+<p class="sub">Dán văn bản hoặc tải file PDF lên, rồi nghe trình duyệt đọc thành tiếng.</p>
+
+<div class="card">
+  <textarea id="txt" placeholder="Dán hoặc gõ văn bản vào đây…"></textarea>
+  <div id="now"></div>
+  <div class="row">
+    <label class="file" for="pdf">📄 Tải PDF</label>
+    <input type="file" id="pdf" accept="application/pdf,.pdf">
+    <button id="clr">Xóa</button>
+    <span id="cnt" style="color:var(--mut);font-size:.85rem;margin-left:auto"></span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="seg">
+    <button id="gf" class="on">👩 Giọng nữ</button>
+    <button id="gm">👨 Giọng nam</button>
+  </div>
+  <div class="row">
+    <label>Giọng cụ thể (tùy chọn)<select id="voice"></select></label>
+  </div>
+  <div class="row">
+    <label>Tốc độ: <b id="rv">1.0</b>×<input type="range" id="rate" min="0.5" max="2" step="0.1" value="1"></label>
+    <label>Cao độ: <b id="pv">1.0</b><input type="range" id="pitch" min="0.5" max="1.5" step="0.1" value="1"></label>
+  </div>
+  <div class="row">
+    <button class="p" id="play">▶ Đọc</button>
+    <button id="pause" disabled>⏸ Tạm dừng</button>
+    <button id="stop" disabled>⏹ Dừng</button>
+  </div>
+  <div class="bar"><i id="fill"></i></div>
+  <div id="st"></div>
+</div>
+<p class="sub" style="font-size:.8rem">Giọng đọc do trình duyệt/thiết bị của bạn cung cấp, nên danh sách giọng (và có giọng tiếng Việt hay không) phụ thuộc vào máy. Văn bản và PDF được xử lý ngay trên máy, không tải lên đâu cả.</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const synth=window.speechSynthesis;
+let voices=[],chunks=[],idx=0,playing=false,gen=0,gender='f',shift=1,manual=false;
+const FEM=/\b(female|woman|hoaimy|linh|mai|lan|samantha|zira|hazel|susan|karen|moira|tessa|victoria|fiona|siri)\b|google.*(vi|việt)/i;
+const MAL=/\b(male|namminh|nam|david|mark|daniel|alex|fred|george|james|thomas|aaron|rishi)\b/i;
+function autoPick(g){
+  gender=g;manual=false;
+  $('gf').classList.toggle('on',g==='f');$('gm').classList.toggle('on',g==='m');
+  if(!voices.length){shift=g==='f'?1.2:0.75;return}
+  const re=g==='f'?FEM:MAL,other=g==='f'?MAL:FEM;
+  const vi=voices.filter(v=>/^vi/i.test(v.lang)),pool=vi.length?vi:voices;
+  let i=pool.findIndex(v=>re.test(v.name)&&!(g==='f'&&/(^|[^e])\bmale\b/i.test(v.name)));
+  if(i>=0){shift=1}
+  else{
+    i=pool.findIndex(v=>!other.test(v.name));if(i<0)i=0;
+    shift=g==='f'?1.2:0.75;
+  }
+  $('voice').value=voices.indexOf(pool[i]);
+}
+
+function loadVoices(){
+  if(!synth){$('st').textContent='Trình duyệt này không hỗ trợ đọc giọng nói.';$('play').disabled=true;return}
+  voices=synth.getVoices().slice().sort((a,b)=>{
+    const va=/^vi/i.test(a.lang)?0:1,vb=/^vi/i.test(b.lang)?0:1;
+    return va-vb||a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name)});
+  const sel=$('voice'),cur=sel.value;
+  sel.innerHTML='';
+  voices.forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});
+  if(cur)sel.value=cur;
+  if(!voices.length)sel.innerHTML='<option>Dùng giọng mặc định của hệ thống</option>';
+  if(!manual)autoPick(gender);
+}
+loadVoices();
+if(synth)synth.onvoiceschanged=loadVoices;
+
+function split(text){
+  const out=[];
+  text.replace(/\s+/g,' ').trim().split(/(?<=[.!?…。])\s+/).forEach(s=>{
+    while(s.length>200){
+      let k=s.lastIndexOf(',',200);if(k<60)k=s.lastIndexOf(' ',200);if(k<1)k=200;
+      out.push(s.slice(0,k+1).trim());s=s.slice(k+1).trim();
+    }
+    if(s)out.push(s);
+  });
+  return out;
+}
+
+function show(i){
+  const box=$('now');
+  box.innerHTML='';
+  chunks.forEach((c,j)=>{
+    const el=j===i?document.createElement('mark'):document.createElement('span');
+    el.textContent=c+' ';box.appendChild(el);
+    if(j===i)el.scrollIntoView({block:'nearest'});
+  });
+}
+
+function ui(on){
+  $('now').style.display=on?'block':'none';
+  $('txt').style.display=on?'none':'block';
+  $('pause').disabled=$('stop').disabled=!on;
+  $('play').disabled=on;
+  if(!on)$('pause').textContent='⏸ Tạm dừng';
+}
+
+function speak(my){
+  if(my!==gen)return;
+  if(idx>=chunks.length){finish('Đã đọc xong.');return}
+  const u=new SpeechSynthesisUtterance(chunks[idx]);
+  const v=voices[$('voice').value];
+  if(v){u.voice=v;u.lang=v.lang}else u.lang='vi-VN';
+  u.rate=+$('rate').value;u.pitch=Math.min(2,Math.max(0.1,$('pitch').value*shift));
+  u.onend=()=>{if(my!==gen)return;idx++;$('fill').style.width=(idx/chunks.length*100)+'%';speak(my)};
+  u.onerror=e=>{if(my!==gen||e.error==='interrupted'||e.error==='canceled')return;finish('Lỗi khi đọc: '+e.error)};
+  show(idx);
+  $('st').textContent='Đoạn '+(idx+1)+' / '+chunks.length;
+  synth.speak(u);
+}
+
+function finish(msg){gen++;synth.cancel();playing=false;ui(false);$('st').textContent=msg||'';if(msg==='Đã đọc xong.')$('fill').style.width='100%'}
+
+$('play').onclick=()=>{
+  chunks=split($('txt').value);
+  if(!chunks.length){$('st').textContent='Hãy nhập văn bản hoặc tải PDF trước.';return}
+  synth.cancel();gen++;idx=0;playing=true;$('fill').style.width='0';ui(true);speak(gen);
+};
+$('pause').onclick=()=>{
+  if(synth.paused){synth.resume();$('pause').textContent='⏸ Tạm dừng'}
+  else{synth.pause();$('pause').textContent='▶ Tiếp tục'}
+};
+$('stop').onclick=()=>{finish('Đã dừng.');$('fill').style.width='0'};
+$('clr').onclick=()=>{finish('');$('txt').value='';$('fill').style.width='0';count()};
+$('rate').oninput=e=>$('rv').textContent=(+e.target.value).toFixed(1);
+$('pitch').oninput=e=>$('pv').textContent=(+e.target.value).toFixed(1);
+$('gf').onclick=()=>autoPick('f');
+$('gm').onclick=()=>autoPick('m');
+$('voice').onchange=()=>{manual=true;shift=1;$('gf').classList.remove('on');$('gm').classList.remove('on')};
+function count(){const n=$('txt').value.trim();$('cnt').textContent=n?n.split(/\s+/).length+' từ':''}
+$('txt').oninput=count;
+
+$('pdf').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  finish('');
+  $('st').textContent='Đang đọc PDF…';
+  try{
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+    let all=[];
+    for(let p=1;p<=doc.numPages;p++){
+      const pg=await doc.getPage(p),tc=await pg.getTextContent();
+      all.push(tc.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join(''));
+      $('st').textContent='Đang đọc PDF… trang '+p+'/'+doc.numPages;
+    }
+    const t=all.join('\n\n').replace(/[ \t]+/g,' ').trim();
+    if(!t){$('st').textContent='PDF này không có văn bản có thể trích xuất (có thể là bản quét ảnh).';}
+    else{$('txt').value=t;count();$('st').textContent='Đã tải '+doc.numPages+' trang từ “'+f.name+'”. Nhấn Đọc để nghe.'}
+  }catch(err){$('st').textContent='Không đọc được file PDF này.'}
+  e.target.value='';
+};
+window.addEventListener('beforeunload',()=>synth&&synth.cancel());
+</script>
+</body>
+</html>
